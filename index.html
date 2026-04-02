@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Animal Wheel">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f1923">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='%230f1923'/><text x='90' y='120' font-size='90' text-anchor='middle'>🎡</text></svg>">
+<title>Animal Wheel</title>
+<link href="https://fonts.googleapis.com/css2?family=Righteous&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0f1923;
+  --panel: #1a2a38;
+  --panel2: #223344;
+  --accent: #f9a825;
+  --accent2: #ff6b6b;
+  --green: #2dc653;
+  --text: #f0ece4;
+  --muted: #7a9bb5;
+  --glow: rgba(249,168,37,0.35);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);}
+body{color:var(--text);font-family:'Nunito',sans-serif;position:fixed;inset:0;display:flex;flex-direction:column;}
+
+/* ===== SCREENS ===== */
+.screen{display:none;flex-direction:column;width:100%;height:100%;overflow:hidden;}
+.screen.active{display:flex;}
+
+/* ===== SETUP SCREEN ===== */
+#setupScreen{
+  align-items:center;justify-content:center;gap:0;
+  padding: calc(var(--safe-top) + 16px) 20px calc(var(--safe-bottom) + 16px);
+  background: radial-gradient(ellipse at 50% 0%, rgba(249,168,37,0.1) 0%, transparent 70%), var(--bg);
+  overflow-y: auto;
+}
+.setup-card{background:var(--panel);border:1.5px solid rgba(249,168,37,0.3);border-radius:24px;padding:28px 24px;width:100%;max-width:400px;display:flex;flex-direction:column;gap:20px;}
+.setup-title{font-family:'Righteous',cursive;font-size:2rem;color:var(--accent);text-align:center;text-shadow:0 0 20px var(--glow);}
+.setup-subtitle{text-align:center;color:var(--muted);font-size:0.85rem;margin-top:-12px;}
+.field-label{font-size:0.75rem;text-transform:uppercase;letter-spacing:2px;color:var(--muted);margin-bottom:6px;}
+.player-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.player-input{flex:1;background:var(--panel2);border:1.5px solid rgba(249,168,37,0.2);border-radius:10px;padding:10px 14px;color:var(--text);font-family:'Nunito',sans-serif;font-size:0.95rem;outline:none;}
+.player-input:focus{border-color:var(--accent);}
+.icon-btn{background:rgba(255,100,100,0.15);border:none;color:var(--accent2);border-radius:8px;width:36px;height:36px;font-size:1.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.add-btn{background:rgba(249,168,37,0.12);border:1.5px dashed rgba(249,168,37,0.4);border-radius:10px;color:var(--accent);font-family:'Nunito',sans-serif;font-size:0.9rem;font-weight:700;padding:10px;cursor:pointer;width:100%;letter-spacing:1px;}
+.start-btn{background:var(--accent);color:#0f1923;border:none;border-radius:14px;padding:16px;font-family:'Righteous',cursive;font-size:1.1rem;letter-spacing:1px;cursor:pointer;box-shadow:0 0 20px var(--glow);transition:opacity 0.15s;}
+.start-btn:active{opacity:0.8;}
+
+/* ===== GAME SCREEN ===== */
+#gameScreen{
+  padding: calc(var(--safe-top) + 8px) 0 calc(var(--safe-bottom) + 8px);
+  background: radial-gradient(ellipse at 50% 0%, rgba(249,168,37,0.07) 0%, transparent 60%), var(--bg);
+}
+
+.game-header{display:flex;align-items:center;justify-content:space-between;padding:0 14px;margin-bottom:6px;}
+.game-title{font-family:'Righteous',cursive;font-size:1.1rem;color:var(--accent);}
+.header-btn{background:rgba(255,255,255,0.07);border:none;color:var(--muted);border-radius:8px;padding:6px 10px;font-size:0.75rem;font-family:'Nunito',sans-serif;cursor:pointer;}
+
+/* Scoreboard strip */
+.scoreboard{display:flex;gap:6px;padding:0 14px;overflow-x:auto;scrollbar-width:none;margin-bottom:8px;flex-shrink:0;}
+.scoreboard::-webkit-scrollbar{display:none;}
+.player-chip{background:var(--panel);border:1.5px solid rgba(255,255,255,0.1);border-radius:12px;padding:6px 12px;display:flex;flex-direction:column;align-items:center;min-width:64px;flex-shrink:0;transition:all 0.2s;}
+.player-chip.active{border-color:var(--accent);background:rgba(249,168,37,0.12);box-shadow:0 0 12px var(--glow);}
+.chip-name{font-size:0.65rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:1px;white-space:nowrap;max-width:72px;overflow:hidden;text-overflow:ellipsis;}
+.chip-score{font-family:'Righteous',cursive;font-size:1.3rem;color:var(--text);}
+.player-chip.active .chip-score{color:var(--accent);}
+
+/* Wheel */
+.wheel-wrap{position:relative;width:min(340px,84vw,44vh);height:min(340px,84vw,44vh);flex-shrink:0;align-self:center;margin:0 auto;}
+canvas#wheel{width:100%;height:100%;border-radius:50%;filter:drop-shadow(0 0 18px rgba(249,168,37,0.28));touch-action:none;}
+.pointer{position:absolute;top:50%;right:-14px;transform:translateY(-50%);width:0;height:0;border-top:16px solid transparent;border-bottom:16px solid transparent;border-right:28px solid var(--accent);filter:drop-shadow(0 0 5px var(--glow));z-index:10;}
+.spin-btn{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:60px;height:60px;border-radius:50%;background:var(--accent);color:#0f1923;font-family:'Righteous',cursive;font-size:0.72rem;letter-spacing:1px;border:3px solid #fff;cursor:pointer;z-index:20;box-shadow:0 0 14px var(--glow),inset 0 2px 4px rgba(255,255,255,0.4);-webkit-appearance:none;}
+.spin-btn:active{transform:translate(-50%,-50%) scale(0.93);}
+.spin-btn:disabled{opacity:0.5;}
+
+/* Result bar */
+.result-bar{display:flex;align-items:center;gap:12px;background:var(--panel);border:1.5px solid rgba(249,168,37,0.25);border-radius:16px;padding:10px 16px;margin:8px 14px 0;flex-shrink:0;}
+.result-emoji{font-size:2.2rem;line-height:1;flex-shrink:0;}
+.result-emoji.pop{animation:pop 0.4s cubic-bezier(.36,1.56,.64,1);}
+.result-info{flex:1;min-width:0;}
+.result-label{font-size:0.6rem;text-transform:uppercase;letter-spacing:2px;color:var(--muted);}
+.result-animal{font-family:'Righteous',cursive;font-size:1.2rem;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.result-turn{font-size:0.7rem;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.score-btn{background:var(--green);color:#0f1923;border:none;border-radius:10px;padding:8px 12px;font-family:'Righteous',cursive;font-size:0.75rem;cursor:pointer;flex-shrink:0;box-shadow:0 0 10px rgba(45,198,83,0.3);white-space:nowrap;}
+.score-btn:active{opacity:0.8;}
+.score-btn:disabled{opacity:0.3;}
+
+/* Hints panel */
+.hints-panel{margin:8px 14px 0;flex-shrink:0;}
+.hints-toggle{background:var(--panel2);border:1.5px solid rgba(249,168,37,0.2);border-radius:12px;padding:10px 16px;width:100%;display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-family:'Nunito',sans-serif;color:var(--text);font-size:0.85rem;font-weight:700;}
+.hints-toggle .arrow{transition:transform 0.25s;color:var(--accent);}
+.hints-toggle.open .arrow{transform:rotate(180deg);}
+.hints-body{background:var(--panel);border:1.5px solid rgba(249,168,37,0.15);border-top:none;border-radius:0 0 12px 12px;padding:0;max-height:0;overflow:hidden;transition:max-height 0.3s ease, padding 0.3s;}
+.hints-body.open{max-height:400px;padding:12px 16px 14px;}
+.hint-row{display:flex;align-items:flex-start;gap:10px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,0.05);}
+.hint-row:last-child{border-bottom:none;}
+.hint-icon{font-size:1.1rem;flex-shrink:0;width:24px;text-align:center;}
+.hint-content{flex:1;}
+.hint-label{font-size:0.6rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-bottom:2px;}
+.hint-value{font-size:0.85rem;color:var(--text);line-height:1.3;}
+.hint-value.blurred{filter:blur(5px);cursor:pointer;user-select:none;border-radius:4px;background:rgba(255,255,255,0.05);padding:2px 6px;transition:filter 0.2s;}
+.hint-value.blurred.revealed{filter:none;background:transparent;padding:0;}
+
+@keyframes pop{0%{transform:scale(0.3);opacity:0;}100%{transform:scale(1);opacity:1;}}
+
+/* ===== WINNER OVERLAY ===== */
+#winnerOverlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:200;align-items:center;justify-content:center;padding:24px;}
+#winnerOverlay.show{display:flex;}
+.winner-card{background:var(--panel);border:2px solid var(--accent);border-radius:24px;padding:32px 28px;max-width:340px;width:100%;text-align:center;}
+.winner-trophy{font-size:3.5rem;margin-bottom:8px;}
+.winner-title{font-family:'Righteous',cursive;font-size:1.1rem;color:var(--muted);letter-spacing:2px;margin-bottom:4px;}
+.winner-name{font-family:'Righteous',cursive;font-size:2rem;color:var(--accent);text-shadow:0 0 20px var(--glow);margin-bottom:16px;}
+.winner-scores{display:flex;flex-direction:column;gap:8px;margin-bottom:24px;}
+.wscore-row{display:flex;justify-content:space-between;align-items:center;background:var(--panel2);border-radius:10px;padding:8px 14px;}
+.wscore-name{font-size:0.9rem;font-weight:700;}
+.wscore-pts{font-family:'Righteous',cursive;font-size:1.1rem;color:var(--accent);}
+.wscore-row.top{border:1.5px solid var(--accent);}
+.play-again-btn{background:var(--accent);color:#0f1923;border:none;border-radius:14px;padding:14px 28px;font-family:'Righteous',cursive;font-size:1rem;letter-spacing:1px;cursor:pointer;width:100%;box-shadow:0 0 16px var(--glow);}
+
+/* ===== INSTALL BANNER ===== */
+#installBanner{position:fixed;inset:0;background:rgba(0,0,0,0.88);backdrop-filter:blur(8px);z-index:300;display:flex;align-items:flex-end;justify-content:center;padding-bottom:calc(var(--safe-bottom) + 16px);}
+.install-card{background:var(--panel);border:1.5px solid rgba(249,168,37,0.4);border-radius:24px 24px 20px 20px;padding:28px 22px 22px;max-width:380px;width:calc(100% - 24px);text-align:center;}
+.install-card h2{font-family:'Righteous',cursive;color:var(--accent);font-size:1.4rem;margin-bottom:6px;}
+.install-card p{color:var(--muted);font-size:0.82rem;margin-bottom:18px;line-height:1.5;}
+.install-steps{display:flex;flex-direction:column;gap:10px;text-align:left;margin-bottom:20px;}
+.istep{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,0.05);border-radius:10px;padding:9px 12px;}
+.istep-num{background:var(--accent);color:#0f1923;font-family:'Righteous',cursive;font-size:0.85rem;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.istep-text{font-size:0.82rem;color:var(--text);line-height:1.4;}
+.istep-text strong{color:var(--accent);}
+.dismiss-btn{background:var(--accent);color:#0f1923;border:none;border-radius:12px;padding:13px;font-family:'Righteous',cursive;font-size:0.95rem;letter-spacing:1px;cursor:pointer;width:100%;box-shadow:0 0 14px var(--glow);}
+@media(display-mode:standalone){#installBanner{display:none!important;}}
+</style>
+</head>
+<body>
+
+<!-- INSTALL BANNER -->
+<div id="installBanner">
+  <div class="install-card">
+    <h2>🐾 Add to Home Screen</h2>
+    <p>Install as an app on your iPhone — no App Store needed!</p>
+    <div class="install-steps">
+      <div class="istep"><div class="istep-num">1</div><div class="istep-text">Open in <strong>Safari</strong> (not Chrome)</div></div>
+      <div class="istep"><div class="istep-num">2</div><div class="istep-text">Tap the <strong>Share ⬆️</strong> button at the bottom</div></div>
+      <div class="istep"><div class="istep-num">3</div><div class="istep-text">Tap <strong>"Add to Home Screen"</strong></div></div>
+      <div class="istep"><div class="istep-num">4</div><div class="istep-text">Tap <strong>Add</strong> — done! 🎉</div></div>
+    </div>
+    <button class="dismiss-btn" onclick="closeBanner()">Got it — Let's Play! 🎡</button>
+  </div>
+</div>
+
+<!-- SETUP SCREEN -->
+<div class="screen active" id="setupScreen">
+  <div class="setup-card">
+    <div class="setup-title">🎡 Animal Wheel</div>
+    <div class="setup-subtitle">Charades & animal guessing game</div>
+
+    <div>
+      <div class="field-label">Players</div>
+      <div id="playerList"></div>
+      <button class="add-btn" onclick="addPlayer()">＋ Add Player</button>
+    </div>
+
+    <div>
+      <div class="field-label">Rounds</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;" id="roundBtns"></div>
+    </div>
+
+    <button class="start-btn" onclick="startGame()">Start Game 🐾</button>
+  </div>
+</div>
+
+<!-- GAME SCREEN -->
+<div class="screen" id="gameScreen">
+  <div class="game-header">
+    <div class="game-title">🎡 Animal Wheel</div>
+    <div style="display:flex;gap:6px;">
+      <button class="header-btn" onclick="endGame()">🏆 End &amp; Score</button>
+      <button class="header-btn" onclick="goSetup()">↩ Setup</button>
+    </div>
+  </div>
+
+  <div class="scoreboard" id="scoreboard"></div>
+
+  <div class="wheel-wrap">
+    <canvas id="wheel" width="600" height="600"></canvas>
+    <div class="pointer"></div>
+    <button class="spin-btn" id="spinBtn" onclick="spinWheel()">SPIN!</button>
+  </div>
+
+  <div class="result-bar">
+    <div class="result-emoji" id="resultEmoji">🎡</div>
+    <div class="result-info">
+      <div class="result-label">Animal</div>
+      <div class="result-animal" id="resultAnimal">Spin!</div>
+      <div class="result-turn" id="resultTurn">Tap SPIN to begin</div>
+    </div>
+    <button class="score-btn" id="scoreBtn" onclick="awardPoint()" disabled>＋ Point</button>
+  </div>
+
+  <div class="hints-panel">
+    <button class="hints-toggle" id="hintsToggle" onclick="toggleHints()">
+      <span>🔍 Hints <span id="hintCount" style="color:var(--muted);font-size:0.75rem;font-weight:400;"></span></span>
+      <span class="arrow">▼</span>
+    </button>
+    <div class="hints-body" id="hintsBody"></div>
+  </div>
+</div>
+
+<!-- WINNER OVERLAY -->
+<div id="winnerOverlay">
+  <div class="winner-card">
+    <div class="winner-trophy">🏆</div>
+    <div class="winner-title">WINNER</div>
+    <div class="winner-name" id="winnerName"></div>
+    <div class="winner-scores" id="winnerScores"></div>
+    <button class="play-again-btn" onclick="playAgain()">Play Again 🎡</button>
+  </div>
+</div>
+
+<script>
+// ===== ANIMAL DATA =====
+const animals = [
+  {name:"Lion",emoji:"🦁",habitat:"African savanna & grasslands",diet:"Carnivore — hunts zebra, wildebeest",size:"Large (up to 250 kg)",fact:"Lives in social groups called prides"},
+  {name:"Tiger",emoji:"🐯",habitat:"Asian forests & grasslands",diet:"Carnivore — deer, wild boar",size:"Large (up to 300 kg)",fact:"Stripes are unique like fingerprints"},
+  {name:"Elephant",emoji:"🐘",habitat:"African & Asian forests, savanna",diet:"Herbivore — grass, fruit, bark",size:"Huge (up to 6,000 kg)",fact:"Largest land animal on Earth"},
+  {name:"Giraffe",emoji:"🦒",habitat:"African savanna & woodland",diet:"Herbivore — tree leaves & shoots",size:"Very tall (up to 5.5 m)",fact:"Tallest animal alive"},
+  {name:"Zebra",emoji:"🦓",habitat:"African grasslands & savanna",diet:"Herbivore — grass & shrubs",size:"Medium (up to 450 kg)",fact:"No two zebras have the same stripes"},
+  {name:"Hippo",emoji:"🦛",habitat:"African rivers & lakes",diet:"Herbivore — short grass at night",size:"Very large (up to 3,200 kg)",fact:"Can hold breath for 5 minutes"},
+  {name:"Rhino",emoji:"🦏",habitat:"African & Asian grasslands",diet:"Herbivore — grass, leaves, bark",size:"Very large (up to 2,300 kg)",fact:"Horn is made of keratin like hair"},
+  {name:"Cheetah",emoji:"🐆",habitat:"African open grasslands",diet:"Carnivore — gazelle, hare",size:"Medium (up to 72 kg)",fact:"Fastest land animal — 120 km/h"},
+  {name:"Leopard",emoji:"🐆",habitat:"Africa & Asia — forests to deserts",diet:"Carnivore — antelope, monkeys",size:"Medium-large (up to 90 kg)",fact:"Drags prey up into trees to eat"},
+  {name:"Gorilla",emoji:"🦍",habitat:"Central African rainforests",diet:"Herbivore — fruit, leaves, stems",size:"Large (up to 200 kg)",fact:"Shares 98% DNA with humans"},
+  {name:"Chimpanzee",emoji:"🐒",habitat:"African forests & savanna",diet:"Omnivore — fruit, insects, meat",size:"Medium (up to 70 kg)",fact:"Uses tools like sticks & rocks"},
+  {name:"Orangutan",emoji:"🦧",habitat:"Borneo & Sumatra rainforests",diet:"Mostly fruit, leaves, bark",size:"Medium-large (up to 90 kg)",fact:"Spends almost all time in trees"},
+  {name:"Panda",emoji:"🐼",habitat:"Chinese mountain bamboo forests",diet:"Herbivore — 99% bamboo",size:"Large (up to 120 kg)",fact:"Eats up to 38 kg of bamboo per day"},
+  {name:"Polar Bear",emoji:"🐻‍❄️",habitat:"Arctic sea ice & tundra",diet:"Carnivore — mainly seals",size:"Very large (up to 700 kg)",fact:"Excellent swimmer — can swim 100 km"},
+  {name:"Grizzly Bear",emoji:"🐻",habitat:"North American forests & mountains",diet:"Omnivore — berries, fish, mammals",size:"Large (up to 360 kg)",fact:"Hibernates up to 7 months in winter"},
+  {name:"Wolf",emoji:"🐺",habitat:"Forests, tundra, grasslands",diet:"Carnivore — deer, elk, moose",size:"Medium (up to 80 kg)",fact:"Lives in family packs with strict hierarchy"},
+  {name:"Fox",emoji:"🦊",habitat:"Forests, deserts, urban areas",diet:"Omnivore — rodents, berries, birds",size:"Small (up to 14 kg)",fact:"Known for cleverness and adaptability"},
+  {name:"Deer",emoji:"🦌",habitat:"Forests & meadows worldwide",diet:"Herbivore — grass, leaves, twigs",size:"Medium (varies by species)",fact:"Males grow and shed antlers every year"},
+  {name:"Moose",emoji:"🫎",habitat:"Northern forests & wetlands",diet:"Herbivore — aquatic plants, shrubs",size:"Very large (up to 700 kg)",fact:"Largest member of the deer family"},
+  {name:"Bison",emoji:"🦬",habitat:"North American grasslands",diet:"Herbivore — grasses & sedges",size:"Very large (up to 900 kg)",fact:"Once roamed in herds of millions"},
+  {name:"Horse",emoji:"🐴",habitat:"Grasslands & domesticated worldwide",diet:"Herbivore — grass, hay, grain",size:"Large (up to 900 kg)",fact:"Can sleep both standing and lying down"},
+  {name:"Donkey",emoji:"🫏",habitat:"Deserts & domesticated worldwide",diet:"Herbivore — grass, hay, shrubs",size:"Medium (up to 250 kg)",fact:"Excellent memory — can remember places for years"},
+  {name:"Camel",emoji:"🐪",habitat:"Deserts of Africa & Asia",diet:"Herbivore — dry grass, thorny plants",size:"Large (up to 700 kg)",fact:"Hump stores fat, not water"},
+  {name:"Llama",emoji:"🦙",habitat:"South American Andes mountains",diet:"Herbivore — grass & hay",size:"Medium (up to 200 kg)",fact:"Spits when stressed or threatened"},
+  {name:"Kangaroo",emoji:"🦘",habitat:"Australian grasslands & forests",diet:"Herbivore — grass & leaves",size:"Large (up to 90 kg)",fact:"Babies (joeys) grow in mother's pouch"},
+  {name:"Koala",emoji:"🐨",habitat:"Eastern Australian eucalyptus forests",diet:"Eucalyptus leaves only",size:"Small-medium (up to 15 kg)",fact:"Sleeps up to 22 hours a day"},
+  {name:"Wombat",emoji:"🦔",habitat:"Australian forests & grasslands",diet:"Herbivore — grasses, roots, bark",size:"Medium (up to 35 kg)",fact:"Produces cube-shaped droppings"},
+  {name:"Platypus",emoji:"🥚",habitat:"Eastern Australian rivers & lakes",diet:"Carnivore — insects, worms, shellfish",size:"Small (up to 2.4 kg)",fact:"One of very few venomous mammals"},
+  {name:"Penguin",emoji:"🐧",habitat:"Antarctic & Southern Ocean",diet:"Carnivore — fish, squid, krill",size:"Small to large (varies by species)",fact:"Cannot fly but swims brilliantly"},
+  {name:"Flamingo",emoji:"🦩",habitat:"Shallow lakes & lagoons",diet:"Filter feeder — algae & shrimp",size:"Large bird (up to 4 kg)",fact:"Pink color comes from shrimp in diet"},
+  {name:"Peacock",emoji:"🦚",habitat:"South Asian forests & farmland",diet:"Omnivore — insects, plants, seeds",size:"Large bird (up to 6 kg)",fact:"Tail feathers can span 1.8 metres"},
+  {name:"Parrot",emoji:"🦜",habitat:"Tropical forests worldwide",diet:"Omnivore — seeds, fruit, insects",size:"Small to large (varies widely)",fact:"Can mimic human speech"},
+  {name:"Toucan",emoji:"🐦",habitat:"Central & South American rainforests",diet:"Omnivore — fruit, insects, eggs",size:"Medium bird (up to 800 g)",fact:"Beak is actually very lightweight"},
+  {name:"Eagle",emoji:"🦅",habitat:"Mountains, coasts & forests",diet:"Carnivore — fish, rabbits, mice",size:"Large bird (up to 7 kg)",fact:"Can spot prey from 3 km away"},
+  {name:"Owl",emoji:"🦉",habitat:"Forests & open land worldwide",diet:"Carnivore — mice, voles, rabbits",size:"Small to large (varies by species)",fact:"Can rotate head 270 degrees"},
+  {name:"Pelican",emoji:"🐦",habitat:"Coastal waters & lakes",diet:"Carnivore — fish",size:"Large bird (up to 13 kg)",fact:"Pouch can hold 3x more than stomach"},
+  {name:"Crocodile",emoji:"🐊",habitat:"Tropical rivers & lakes",diet:"Carnivore — fish, mammals, birds",size:"Very large (up to 1,000 kg)",fact:"Strongest bite of any animal"},
+  {name:"Iguana",emoji:"🦎",habitat:"Central & South American forests",diet:"Herbivore — leaves, flowers, fruit",size:"Medium lizard (up to 8 kg)",fact:"Can drop tail to escape predators"},
+  {name:"Komodo Dragon",emoji:"🦎",habitat:"Indonesian islands",diet:"Carnivore — deer, pigs, goats",size:"Very large lizard (up to 70 kg)",fact:"Largest living lizard on Earth"},
+  {name:"Sea Turtle",emoji:"🐢",habitat:"Tropical & subtropical oceans",diet:"Omnivore — jellyfish, seagrass, algae",size:"Medium to large (up to 900 kg)",fact:"Returns to same beach it hatched on"},
+  {name:"Python",emoji:"🐍",habitat:"African & Asian tropics",diet:"Carnivore — mammals & birds",size:"Very large snake (up to 90 kg)",fact:"Can go a year without eating after a big meal"},
+  {name:"Chameleon",emoji:"🦎",habitat:"African & Asian forests",diet:"Carnivore — insects",size:"Small to medium lizard",fact:"Changes colour to communicate, not just camouflage"},
+  {name:"Frog",emoji:"🐸",habitat:"Ponds, wetlands & forests",diet:"Carnivore — insects & worms",size:"Very small to medium",fact:"Absorbs water through its skin"},
+  {name:"Axolotl",emoji:"🐟",habitat:"Mexican mountain lakes",diet:"Carnivore — worms, small fish",size:"Small (up to 30 cm)",fact:"Can regrow lost limbs perfectly"},
+  {name:"Dolphin",emoji:"🐬",habitat:"Oceans & some rivers worldwide",diet:"Carnivore — fish & squid",size:"Medium (up to 300 kg)",fact:"Uses echolocation to find food"},
+  {name:"Blue Whale",emoji:"🐋",habitat:"All oceans",diet:"Filter feeder — tiny krill",size:"Enormous (up to 180,000 kg)",fact:"Largest animal ever to have lived"},
+  {name:"Orca",emoji:"🐬",habitat:"All oceans — prefers cold",diet:"Carnivore — fish, seals, other whales",size:"Very large (up to 6,000 kg)",fact:"Most powerful predator in the ocean"},
+  {name:"Great White Shark",emoji:"🦈",habitat:"Coastal & open oceans",diet:"Carnivore — fish, seals, sea lions",size:"Very large (up to 2,000 kg)",fact:"Can detect blood from 5 km away"},
+  {name:"Octopus",emoji:"🐙",habitat:"Ocean floors worldwide",diet:"Carnivore — crabs, clams, fish",size:"Small to large (varies widely)",fact:"Has three hearts and blue blood"},
+  {name:"Jellyfish",emoji:"🪼",habitat:"All oceans — surface to deep",diet:"Carnivore — plankton, small fish",size:"Tiny to enormous (varies widely)",fact:"Has no brain, heart or bones"},
+  {name:"Crab",emoji:"🦀",habitat:"Oceans, beaches & rivers",diet:"Omnivore — algae, worms, fish",size:"Small to large (varies by species)",fact:"Walks sideways"},
+  {name:"Lobster",emoji:"🦞",habitat:"Ocean floor near coasts",diet:"Omnivore — fish, plants, worms",size:"Medium (up to 20 kg)",fact:"Can live over 100 years"},
+  {name:"Seahorse",emoji:"🐠",habitat:"Shallow tropical oceans",diet:"Carnivore — tiny shrimp & plankton",size:"Very small (up to 35 cm)",fact:"Males carry and give birth to babies"},
+  {name:"Clownfish",emoji:"🐠",habitat:"Tropical coral reefs",diet:"Omnivore — algae, plankton",size:"Very small (up to 11 cm)",fact:"Lives among sea anemone tentacles"},
+  {name:"Manta Ray",emoji:"🐟",habitat:"Tropical & subtropical oceans",diet:"Filter feeder — plankton & krill",size:"Very large (up to 3 m wingspan)",fact:"Largest ray in the world"},
+  {name:"Cat",emoji:"🐱",habitat:"Domesticated worldwide",diet:"Carnivore — meat & fish",size:"Small (up to 5 kg)",fact:"Spends up to 70% of life sleeping"},
+  {name:"Dog",emoji:"🐶",habitat:"Domesticated worldwide",diet:"Omnivore — meat, vegetables, grains",size:"Tiny to large (varies widely)",fact:"Can smell up to 100,000 times better than humans"},
+  {name:"Rabbit",emoji:"🐰",habitat:"Grasslands, forests, deserts",diet:"Herbivore — grass, hay, vegetables",size:"Small (up to 5 kg)",fact:"Teeth never stop growing"},
+  {name:"Hamster",emoji:"🐹",habitat:"Deserts & grasslands of Asia",diet:"Omnivore — seeds, grains, insects",size:"Very small (up to 150 g)",fact:"Cheek pouches can hold as much food as stomach"},
+  {name:"Guinea Pig",emoji:"🐹",habitat:"South American grasslands",diet:"Herbivore — grass, hay, vegetables",size:"Small (up to 1.2 kg)",fact:"Communicates with squeaks & purrs"},
+  {name:"Hedgehog",emoji:"🦔",habitat:"Europe, Asia & Africa",diet:"Omnivore — insects, worms, berries",size:"Small (up to 1.2 kg)",fact:"Rolls into a ball when threatened"},
+  {name:"Ferret",emoji:"🐾",habitat:"Domesticated & semi-wild",diet:"Carnivore — meat & eggs",size:"Small (up to 2 kg)",fact:"Sleeps up to 18 hours a day"},
+  {name:"Red Panda",emoji:"🐼",habitat:"Eastern Himalayan forests",diet:"Mostly bamboo, some eggs & insects",size:"Small (up to 6 kg)",fact:"Not closely related to giant pandas"},
+  {name:"Sloth",emoji:"🦥",habitat:"Central & South American rainforests",diet:"Herbivore — leaves & buds",size:"Medium (up to 9 kg)",fact:"Moves so slowly algae grows on its fur"},
+  {name:"Anteater",emoji:"🐜",habitat:"Central & South American forests",diet:"Insectivore — ants & termites",size:"Medium to large (up to 40 kg)",fact:"Eats up to 35,000 insects per day"},
+  {name:"Armadillo",emoji:"🐾",habitat:"American grasslands & forests",diet:"Omnivore — insects, plants",size:"Small to medium (up to 60 kg)",fact:"Only mammal with a shell"},
+  {name:"Meerkat",emoji:"🐾",habitat:"African Kalahari desert",diet:"Omnivore — insects, lizards, eggs",size:"Very small (up to 1 kg)",fact:"Sentinels stand guard and bark alarms"},
+  {name:"Hyena",emoji:"🐾",habitat:"African savanna & forests",diet:"Carnivore & scavenger",size:"Medium-large (up to 80 kg)",fact:"Laughter-like call is actually a call for help"},
+  {name:"Warthog",emoji:"🐗",habitat:"African savanna & woodland",diet:"Omnivore — grass, roots, berries",size:"Medium (up to 150 kg)",fact:"Kneels to graze on short grass"},
+  {name:"Mandrill",emoji:"🐒",habitat:"Central African rainforests",diet:"Omnivore — fruit, seeds, insects",size:"Large primate (up to 37 kg)",fact:"Most colourful mammal on Earth"},
+  {name:"Snow Leopard",emoji:"🐆",habitat:"Central Asian mountains",diet:"Carnivore — ibex, sheep, deer",size:"Medium-large (up to 75 kg)",fact:"Cannot roar — makes a chuffing sound"},
+  {name:"Jaguar",emoji:"🐆",habitat:"South American rainforests",diet:"Carnivore — deer, capybara, fish",size:"Large (up to 100 kg)",fact:"Strongest bite of any big cat"},
+  {name:"Tapir",emoji:"🐾",habitat:"South American & Asian forests",diet:"Herbivore — leaves, fruit, aquatic plants",size:"Large (up to 300 kg)",fact:"Has a small trunk used to grab leaves"},
+  {name:"Capybara",emoji:"🐾",habitat:"South American wetlands & forests",diet:"Herbivore — grass & aquatic plants",size:"Large rodent (up to 65 kg)",fact:"World's largest rodent"},
+];
+
+const COLORS=["#e63946","#f4722b","#e9c46a","#2a9d8f","#264653","#6a4c93","#1982c4","#8ac926","#ff595e","#ffca3a","#6a994e","#c77dff","#023e8a","#f77f00","#2dc653"];
+
+// ===== STATE =====
+let players=[];
+let scores=[];
+let currentPlayer=0;
+let totalRounds=5;
+let currentRound=1;
+let currentAnimal=null;
+let spinning=false;
+let currentAngle=0;
+let spinCount=0;
+let hintsOpen=false;
+let pointAwarded=false;
+
+// ===== SETUP =====
+const defaultNames=["Player 1","Player 2","Player 3"];
+function initSetup(){
+  const list=document.getElementById('playerList');
+  list.innerHTML='';
+  [0,1].forEach(i=>addPlayer(defaultNames[i]));
+  buildRoundBtns();
+}
+
+let playerCount=0;
+function addPlayer(name=''){
+  if(playerCount>=8)return;
+  playerCount++;
+  const id=`p${Date.now()}`;
+  const row=document.createElement('div');
+  row.className='player-row';
+  row.id=id;
+  row.innerHTML=`<input class="player-input" placeholder="Player name" value="${name}" maxlength="16">
+    <button class="icon-btn" onclick="removePlayer('${id}')">✕</button>`;
+  document.getElementById('playerList').appendChild(row);
+}
+function removePlayer(id){
+  const el=document.getElementById(id);
+  if(el){el.remove();playerCount--;}
+}
+
+let selectedRounds=5;
+function buildRoundBtns(){
+  const c=document.getElementById('roundBtns');
+  c.innerHTML='';
+  [3,5,7,10].forEach(n=>{
+    const b=document.createElement('button');
+    b.textContent=n+' rounds';
+    b.style.cssText=`background:${n===selectedRounds?'var(--accent)':'var(--panel2)'};color:${n===selectedRounds?'#0f1923':'var(--text)'};border:1.5px solid ${n===selectedRounds?'var(--accent)':'rgba(255,255,255,0.1)'};border-radius:10px;padding:8px 16px;font-family:'Nunito',sans-serif;font-size:0.85rem;font-weight:700;cursor:pointer;`;
+    b.onclick=()=>{selectedRounds=n;buildRoundBtns();};
+    c.appendChild(b);
+  });
+}
+
+function startGame(){
+  const inputs=[...document.querySelectorAll('.player-input')];
+  players=inputs.map(i=>i.value.trim()||'Player').filter(Boolean);
+  if(players.length<1){alert('Add at least one player!');return;}
+  scores=players.map(()=>0);
+  totalRounds=selectedRounds;
+  currentPlayer=0;
+  currentRound=1;
+  currentAnimal=null;
+  pointAwarded=false;
+  showScreen('gameScreen');
+  buildScoreboard();
+  drawWheel(currentAngle);
+  updateTurnDisplay();
+}
+
+// ===== SCOREBOARD =====
+function buildScoreboard(){
+  const sb=document.getElementById('scoreboard');
+  sb.innerHTML='';
+  players.forEach((p,i)=>{
+    const chip=document.createElement('div');
+    chip.className='player-chip'+(i===currentPlayer?' active':'');
+    chip.id=`chip${i}`;
+    chip.innerHTML=`<div class="chip-name">${p}</div><div class="chip-score">${scores[i]}</div>`;
+    sb.appendChild(chip);
+  });
+}
+
+function updateScoreboard(){
+  players.forEach((_,i)=>{
+    const chip=document.getElementById(`chip${i}`);
+    if(!chip)return;
+    chip.className='player-chip'+(i===currentPlayer?' active':'');
+    chip.querySelector('.chip-score').textContent=scores[i];
+  });
+}
+
+// ===== WHEEL =====
+const canvas=document.getElementById('wheel');
+const ctx=canvas.getContext('2d');
+const W=canvas.width,H=canvas.height,R=W/2-10;
+const CX=W/2,CY=H/2;
+const N=animals.length;
+const ARC=(2*Math.PI)/N;
+
+function drawWheel(rot){
+  ctx.clearRect(0,0,W,H);
+  for(let i=0;i<N;i++){
+    const s=rot+i*ARC,e=s+ARC;
+    ctx.beginPath();ctx.moveTo(CX,CY);ctx.arc(CX,CY,R,s,e);ctx.closePath();
+    ctx.fillStyle=COLORS[i%COLORS.length];ctx.fill();
+    ctx.strokeStyle='rgba(0,0,0,0.2)';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.save();ctx.translate(CX,CY);ctx.rotate(s+ARC/2);
+    ctx.textAlign='right';ctx.fillStyle='#fff';
+    ctx.shadowColor='rgba(0,0,0,0.7)';ctx.shadowBlur=4;
+    const fs=Math.max(7,Math.min(12,R*0.072));
+    ctx.font=`bold ${fs}px Nunito,sans-serif`;
+    ctx.fillText(animals[i].name,R-14,fs/3);
+    ctx.restore();
+  }
+  ctx.beginPath();ctx.arc(CX,CY,R,0,2*Math.PI);ctx.strokeStyle='#f9a825';ctx.lineWidth=6;ctx.stroke();
+  ctx.beginPath();ctx.arc(CX,CY,36,0,2*Math.PI);ctx.fillStyle='#0f1923';ctx.fill();ctx.strokeStyle='#f9a825';ctx.lineWidth=4;ctx.stroke();
+}
+
+function getWinner(rot){
+  let norm=((-rot)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);
+  return animals[Math.floor(norm/ARC)%N];
+}
+
+function spinWheel(){
+  if(spinning)return;
+  spinning=true;
+  pointAwarded=false;
+  document.getElementById('spinBtn').disabled=true;
+  document.getElementById('scoreBtn').disabled=true;
+  closeHints();
+
+  const extra=(5+Math.random()*5)*2*Math.PI;
+  const target=currentAngle+extra+Math.random()*2*Math.PI;
+  const dur=4000+Math.random()*2000;
+  const t0=performance.now(),a0=currentAngle;
+  function ease(t){return 1-Math.pow(1-t,4);}
+  function frame(now){
+    const t=Math.min((now-t0)/dur,1);
+    currentAngle=a0+(target-a0)*ease(t);
+    drawWheel(currentAngle);
+    if(t<1){requestAnimationFrame(frame);}
+    else{
+      spinning=false;
+      document.getElementById('spinBtn').disabled=false;
+      spinCount++;
+      currentAnimal=getWinner(currentAngle);
+      showResult(currentAnimal);
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+function showResult(a){
+  document.getElementById('resultAnimal').textContent=a.name;
+  const em=document.getElementById('resultEmoji');
+  em.textContent=a.emoji;
+  em.classList.remove('pop');void em.offsetWidth;em.classList.add('pop');
+  document.getElementById('scoreBtn').disabled=false;
+  document.getElementById('hintCount').textContent='— tap to reveal';
+  buildHints(a);
+  updateTurnDisplay();
+}
+
+function updateTurnDisplay(){
+  const turn=document.getElementById('resultTurn');
+  if(!currentAnimal){
+    turn.textContent=`${players[currentPlayer]}'s turn — Round ${currentRound}/${totalRounds}`;
+  } else {
+    turn.textContent=`${players[currentPlayer]} is acting · Round ${currentRound}/${totalRounds}`;
+  }
+}
+
+// ===== HINTS =====
+function buildHints(a){
+  const body=document.getElementById('hintsBody');
+  const rows=[
+    {icon:'🌍',label:'Habitat',value:a.habitat},
+    {icon:'🍖',label:'Diet',value:a.diet},
+    {icon:'📏',label:'Size',value:a.size},
+    {icon:'⭐',label:'Fun Fact',value:a.fact},
+  ];
+  body.innerHTML=rows.map(r=>`
+    <div class="hint-row">
+      <div class="hint-icon">${r.icon}</div>
+      <div class="hint-content">
+        <div class="hint-label">${r.label}</div>
+        <div class="hint-value blurred" onclick="this.classList.add('revealed')">${r.value}</div>
+      </div>
+    </div>`).join('');
+}
+
+function toggleHints(){
+  hintsOpen=!hintsOpen;
+  document.getElementById('hintsBody').classList.toggle('open',hintsOpen);
+  document.getElementById('hintsToggle').classList.toggle('open',hintsOpen);
+}
+function closeHints(){
+  hintsOpen=false;
+  document.getElementById('hintsBody').classList.remove('open');
+  document.getElementById('hintsToggle').classList.remove('open');
+}
+
+// ===== SCORING =====
+function awardPoint(){
+  if(pointAwarded||!currentAnimal)return;
+  pointAwarded=true;
+  scores[currentPlayer]++;
+  document.getElementById('scoreBtn').disabled=true;
+  updateScoreboard();
+  setTimeout(()=>nextTurn(),400);
+}
+
+function nextTurn(){
+  currentPlayer=(currentPlayer+1)%players.length;
+  if(currentPlayer===0) currentRound++;
+  if(currentRound>totalRounds){endGame();return;}
+  currentAnimal=null;
+  closeHints();
+  document.getElementById('hintCount').textContent='';
+  document.getElementById('hintsBody').innerHTML='';
+  document.getElementById('resultAnimal').textContent='Spin!';
+  document.getElementById('resultEmoji').textContent='🎡';
+  document.getElementById('scoreBtn').disabled=true;
+  updateScoreboard();
+  updateTurnDisplay();
+}
+
+function endGame(){
+  const max=Math.max(...scores);
+  const winIdx=scores.indexOf(max);
+  document.getElementById('winnerName').textContent=players[winIdx];
+
+  const sorted=[...players.map((p,i)=>({p,s:scores[i],i}))].sort((a,b)=>b.s-a.s);
+  document.getElementById('winnerScores').innerHTML=sorted.map((x,rank)=>`
+    <div class="wscore-row${rank===0?' top':''}">
+      <span class="wscore-name">${rank===0?'🥇 ':''}${x.p}</span>
+      <span class="wscore-pts">${x.s} pts</span>
+    </div>`).join('');
+
+  document.getElementById('winnerOverlay').classList.add('show');
+}
+
+function playAgain(){
+  document.getElementById('winnerOverlay').classList.remove('show');
+  scores=players.map(()=>0);
+  currentPlayer=0;currentRound=1;currentAnimal=null;pointAwarded=false;spinCount=0;
+  closeHints();
+  document.getElementById('hintCount').textContent='';
+  document.getElementById('hintsBody').innerHTML='';
+  document.getElementById('resultAnimal').textContent='Spin!';
+  document.getElementById('resultEmoji').textContent='🎡';
+  document.getElementById('scoreBtn').disabled=true;
+  buildScoreboard();
+  updateTurnDisplay();
+}
+
+function goSetup(){
+  document.getElementById('winnerOverlay').classList.remove('show');
+  showScreen('setupScreen');
+}
+
+// ===== UTILS =====
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function closeBanner(){
+  document.getElementById('installBanner').style.display='none';
+}
+
+// Init
+if(window.navigator.standalone) closeBanner();
+initSetup();
+buildRoundBtns();
+</script>
+</body>
+</html>
